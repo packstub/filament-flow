@@ -86,18 +86,20 @@ class DispatchEventTriggers
         static::$loading = true;
 
         try {
-            // A missing table is checked through the schema, never by a failing
-            // query: on PostgreSQL that would abort the surrounding transaction
-            // (a migration's), so every statement after it would fail.
-            $trigger = new (Flow::triggerModel());
-            if (! $trigger->getConnection()->getSchemaBuilder()->hasTable($trigger->getTable())) {
-                static::$loadedAt = time();
+            $classes = Cache::get(self::CACHE_KEY);
 
-                return static::$watched = [];
-            }
+            if (! is_array($classes)) {
+                // A missing table is checked through the schema, never by a failing
+                // query: on PostgreSQL that would abort the surrounding transaction
+                // (a migration's), so every statement after it would fail. Only on a
+                // cache miss, so a warm cache costs no schema query.
+                if (! static::tableExists()) {
+                    static::$loadedAt = time();
 
-            $classes = Cache::remember(self::CACHE_KEY, now()->addHour(), function (): array {
-                return Flow::triggerModel()::query()
+                    return static::$watched = [];
+                }
+
+                $classes = Flow::triggerModel()::query()
                     ->where('type', EventFired::class)
                     ->get()
                     ->map(fn ($trigger): ?string => $trigger->config['event_class'] ?? null)
@@ -106,7 +108,9 @@ class DispatchEventTriggers
                     ->unique()
                     ->values()
                     ->all();
-            });
+
+                Cache::put(self::CACHE_KEY, $classes, now()->addHour());
+            }
         } catch (Throwable) {
             // Tables not migrated yet (fresh install, migrations running).
             return [];
@@ -117,5 +121,12 @@ class DispatchEventTriggers
         static::$loadedAt = time();
 
         return static::$watched = array_fill_keys($classes, true);
+    }
+
+    protected static function tableExists(): bool
+    {
+        $trigger = new (Flow::triggerModel());
+
+        return $trigger->getConnection()->getSchemaBuilder()->hasTable($trigger->getTable());
     }
 }

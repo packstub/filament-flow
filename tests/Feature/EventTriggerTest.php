@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Packstub\Flow\Listeners\DispatchEventTriggers;
 use Packstub\Flow\Nodes\Triggers\EventFired;
 use Packstub\Flow\Support\Placeholders;
@@ -58,7 +57,8 @@ it('matches subclasses and tolerates a leading backslash', function (): void {
 
 it('does not query the trigger table before it exists', function (): void {
     // a failed query would abort the surrounding transaction on PostgreSQL (a migration's)
-    Schema::drop(config('packstub-flow.tables.triggers', 'flow_workflow_triggers'));
+    // a table name that does not exist, not a dropped table: DDL commits the test's transaction on MySQL
+    config(['packstub-flow.tables.triggers' => 'flow_missing_triggers']);
     DispatchEventTriggers::flush();
     $selects = [];
     DB::connection()->beforeExecuting(function (string $sql) use (&$selects): void {
