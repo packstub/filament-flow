@@ -212,7 +212,9 @@ class Dispatcher
         if (static::$activeTypes === null || time() - static::$loadedAt >= self::REFRESH_AFTER) {
             try {
                 $types = Cache::remember(self::CACHE_KEY, now()->addHour(), function (): array {
+                    // Shared by every process: an app's scope on the trigger model must not shape it.
                     return Flow::triggerModel()::query()
+                        ->withoutGlobalScopes()
                         ->whereHas('workflow', fn ($query) => $query->withoutGlobalScopes()->where('is_active', true))
                         ->distinct()
                         ->pluck('type')
