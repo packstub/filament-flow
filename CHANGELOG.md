@@ -2,6 +2,12 @@
 
 All notable changes to `packstub/filament-flow` are documented here.
 
+## Unreleased
+
+### Fixed
+
+- Workflows of every tenant start from queue workers again when the app adds a global scope to the trigger model.
+
 ## 1.7.1 — 2026-11-28
 
 ### Fixed

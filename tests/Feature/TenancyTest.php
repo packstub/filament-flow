@@ -20,6 +20,7 @@ use Packstub\Flow\Support\Secrets;
 use Packstub\Flow\Support\Tenancy;
 use Packstub\Flow\Tests\Fixtures\EchoAction;
 use Packstub\Flow\Tests\Fixtures\Order;
+use Packstub\Flow\Tests\Fixtures\ScopedWorkflowTrigger;
 use Packstub\Flow\Tests\Fixtures\Team;
 use Packstub\Flow\Tests\Fixtures\Ticket;
 
@@ -60,6 +61,24 @@ it('runs the tenant\'s workflows and the global ones for a tenant\'s record', fu
     expect(WorkflowRun::query()->count())->toBe(3)
         ->and(WorkflowRun::query()->where('subject_id', $order->id)->sole()->tenant_id)->toBeNull();
 });
+
+it('does not let the active trigger cache take the scope of whoever filled it', function (): void {
+    // The cache of active trigger types is shared by every process; a request that fills it under its own tenant's
+    // scope must not hide another tenant's triggers from the queue worker that runs next.
+    config()->set('packstub-flow.models.trigger', ScopedWorkflowTrigger::class);
+
+    $acme = team('Acme');
+    $globex = team('Globex');
+    $globexFlow = tenantWorkflow($globex, 'Globex flow');
+
+    ScopedWorkflowTrigger::$currentTeam = $acme;
+    createOrder(['team_id' => $acme->id]);
+
+    ScopedWorkflowTrigger::$currentTeam = null;
+    createOrder(['team_id' => $globex->id]);
+
+    expect(WorkflowRun::query()->withoutGlobalScopes()->pluck('workflow_id')->all())->toBe([$globexFlow->id]);
+})->after(fn () => ScopedWorkflowTrigger::$currentTeam = null);
 
 it('resolves the tenant with a custom resolver or Filament\'s current tenant', function (): void {
     $acme = team('Acme');
