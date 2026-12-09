@@ -487,7 +487,7 @@
             {nodeTypes}
             bind:nodes
             bind:edges
-            {colorMode}
+            forceColorMode={colorMode}
             {isValidConnection}
             fitView
             fitViewOptions={{ padding: 0.15, maxZoom: 1.1 }}
