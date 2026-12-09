@@ -2,7 +2,7 @@
 
 All notable changes to `packstub/filament-flow` are documented here.
 
-## Unreleased
+## 1.7.2 — 2026-12-09
 
 ### Fixed
 
