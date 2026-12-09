@@ -17,17 +17,7 @@
         class?: string;
     } = $props();
 
-    const connections = useNodeConnections({
-        get id() {
-            return nodeId;
-        },
-        get handleType() {
-            return type;
-        },
-        get handleId() {
-            return id;
-        },
-    });
+    const connections = useNodeConnections(() => ({ id: nodeId, handleType: type, handleId: id }));
 
     const isConnected = $derived(connections.current.length > 0);
 
