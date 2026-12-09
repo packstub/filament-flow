@@ -10,16 +10,19 @@ use Packstub\Flow\Filament\Pages\WorkflowRuns;
 use Packstub\Flow\Filament\Resources\SecretResource\Pages\ManageSecrets;
 use Packstub\Flow\Filament\Resources\WorkflowResource\Pages\CreateWorkflow;
 use Packstub\Flow\Filament\Resources\WorkflowResource\Pages\ListWorkflows;
+use Packstub\Flow\Listeners\DispatchEventTriggers;
 use Packstub\Flow\Models\Secret;
 use Packstub\Flow\Models\Workflow;
 use Packstub\Flow\Models\WorkflowRun;
 use Packstub\Flow\Nodes\Triggers\DateReached;
+use Packstub\Flow\Nodes\Triggers\EventFired;
 use Packstub\Flow\Nodes\Triggers\Manual;
 use Packstub\Flow\Nodes\Triggers\RecordCreated;
 use Packstub\Flow\Support\Secrets;
 use Packstub\Flow\Support\Tenancy;
 use Packstub\Flow\Tests\Fixtures\EchoAction;
 use Packstub\Flow\Tests\Fixtures\Order;
+use Packstub\Flow\Tests\Fixtures\OrderShipped;
 use Packstub\Flow\Tests\Fixtures\ScopedWorkflowTrigger;
 use Packstub\Flow\Tests\Fixtures\Team;
 use Packstub\Flow\Tests\Fixtures\Ticket;
@@ -76,6 +79,30 @@ it('does not let the active trigger cache take the scope of whoever filled it', 
 
     ScopedWorkflowTrigger::$currentTeam = null;
     createOrder(['team_id' => $globex->id]);
+
+    expect(WorkflowRun::query()->withoutGlobalScopes()->pluck('workflow_id')->all())->toBe([$globexFlow->id]);
+})->after(fn () => ScopedWorkflowTrigger::$currentTeam = null);
+
+it('does not let the watched event list take the scope of whoever filled it', function (): void {
+    // The list of watched event classes is shared by every process, like the active trigger types above.
+    config()->set('packstub-flow.models.trigger', ScopedWorkflowTrigger::class);
+
+    $acme = team('Acme');
+    $globex = team('Globex');
+    $globexFlow = createWorkflow(
+        [triggerNode('t', EventFired::class, ['event_class' => OrderShipped::class]), actionNode('a', EchoAction::class, ['template' => 'shipped'])],
+        [edge('t', 'a')],
+        ['name' => 'Globex shipping', 'tenant_type' => $globex->getMorphClass(), 'tenant_id' => $globex->getKey()],
+    );
+
+    // Saving the workflow above already read the list; read it again from a request under Acme's scope.
+    ScopedWorkflowTrigger::$currentTeam = $acme;
+    DispatchEventTriggers::flush();
+    event(new OrderShipped(createOrder(['team_id' => $acme->id])));
+
+    ScopedWorkflowTrigger::$currentTeam = null;
+    Tenancy::resolveUsing(fn () => $globex);
+    event(new OrderShipped(createOrder(['team_id' => $globex->id])));
 
     expect(WorkflowRun::query()->withoutGlobalScopes()->pluck('workflow_id')->all())->toBe([$globexFlow->id]);
 })->after(fn () => ScopedWorkflowTrigger::$currentTeam = null);

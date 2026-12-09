@@ -99,7 +99,9 @@ class DispatchEventTriggers
                     return static::$watched = [];
                 }
 
+                // Shared by every process: an app's scope on the trigger model must not shape it.
                 $classes = Flow::triggerModel()::query()
+                    ->withoutGlobalScopes()
                     ->where('type', EventFired::class)
                     ->get()
                     ->map(fn ($trigger): ?string => $trigger->config['event_class'] ?? null)
