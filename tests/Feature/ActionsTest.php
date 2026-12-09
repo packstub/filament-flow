@@ -81,17 +81,18 @@ it('sends HTTP requests with an interpolated JSON body and headers', function ()
 
 it('accepts placeholders in the JSON body validation rule', function (): void {
     $rule = collect((new HttpRequest)->getFormSchema())->first(fn ($component) => $component->getName() === 'body');
-    $closure = collect($rule->getValidationRules())->first(fn ($r) => $r instanceof Closure);
+    // Filament adds closure rules of its own (5.12: a textual-state check), so run them all.
+    $closures = collect($rule->getValidationRules())->filter(fn ($r) => $r instanceof Closure);
 
-    expect($closure)->toBeInstanceOf(Closure::class);
+    expect($closures)->not->toBeEmpty();
 
     $errors = [];
-    $closure('body', '{"total": {{ model.total }}, "name": "{{ model.name }}"}', function (string $message) use (&$errors): void {
+    $fail = function (string $message) use (&$errors): void {
         $errors[] = $message;
-    });
-    $closure('body', '{not json', function (string $message) use (&$errors): void {
-        $errors[] = $message;
-    });
+    };
+    $validate = fn (string $value) => $closures->each(fn (Closure $closure) => $closure('body', $value, $fail));
+    $validate('{"total": {{ model.total }}, "name": "{{ model.name }}"}');
+    $validate('{not json');
 
     expect($errors)->toHaveCount(1);
 });
