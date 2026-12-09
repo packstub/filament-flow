@@ -10,17 +10,17 @@
         "test:e2e": "playwright test"
     },
     "devDependencies": {
-        "@playwright/test": "^1.65.1",
+        "@playwright/test": "^1.65.2",
         "@sveltejs/vite-plugin-svelte": "^7.3.2",
         "@tailwindcss/vite": "^4.3.5",
-        "@types/node": "^26.6.10",
+        "@types/node": "^26.6.11",
         "@xyflow/svelte": "^1.7.1",
         "lucide-svelte": "^1.0.1",
-        "svelte": "^5.59.1",
-        "svelte-check": "^4.7.8",
+        "svelte": "^5.60.0",
+        "svelte-check": "^4.7.9",
         "tailwindcss": "^4.3.5",
         "typescript": "^6.0.3",
-        "vite": "^8.3.8",
+        "vite": "^8.4.1",
         "vitest": "^5.1.2"
     }
 }
