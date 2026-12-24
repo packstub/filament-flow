@@ -1,5 +1,9 @@
 name: dependabot-auto-merge
-on: pull_request_target
+
+# On pull_request, not pull_request_target: GitHub blocks pull_request_target on public repositories by default
+# (December 2026), which ended every run in a startup failure. A run that Dependabot triggers on pull_request gets
+# the write token asked for under permissions; a pull request from a fork gets a read-only one and is skipped below.
+on: pull_request
 
 permissions:
   pull-requests: write
