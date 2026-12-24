@@ -87,6 +87,16 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-fzw3-cjhk-3239": {
+                        "on-audit": false,
+                        "reason": "openspout comes with filament/actions (exports), which this package never calls. 4.33.1 backports the fix, but the advisory still lists every 4.x and Filament only allows ^4.23 (filamentphp/filament#21524); remove once either changes"
+                    }
+                }
+            }
         }
     },
     "extra": {
