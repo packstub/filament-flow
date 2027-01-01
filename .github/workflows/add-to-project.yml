@@ -2,18 +2,21 @@ name: Add to Plugins board
 
 # New issues and pull requests land on the Plugins project (github.com/orgs/packstub/projects/1).
 # PROJECTS_TOKEN is a fine-grained personal access token with read and write on Projects, set per repo (resource owner packstub, org permission Projects).
+# Dependabot's pull requests read it from the Dependabot secrets (workspace/set-secret.sh PROJECTS_TOKEN --dependabot).
 
 on:
   issues:
     types: [opened, reopened]
-  # Fork PRs get no secrets on pull_request. Safe only because this job never checks out or runs the PR's code: keep it so.
-  pull_request_target:
+  # pull_request, not pull_request_target: GitHub blocks that event on public repositories by default (December 2026).
+  pull_request:
     types: [opened, reopened]
 
 permissions: {}
 
 jobs:
   add:
+    # A pull request from a fork gets no secrets on pull_request: the job skips, add those to the board by hand.
+    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
